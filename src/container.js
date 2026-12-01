@@ -4,8 +4,8 @@
  * Isso permite, por exemplo, trocar InMemoryProdutoRepository por um
  * SqliteProdutoRepository no futuro sem alterar use cases nem controllers.
  */
-const InMemoryProdutoRepository = require('./infrastructure/repositories/InMemoryProdutoRepository');
-const InMemoryPedidoRepository = require('./infrastructure/repositories/InMemoryPedidoRepository');
+const PrismaProdutoRepository = require('./infrastructure/repositories/PrismaProdutoRepository');
+const PrismaPedidoRepository = require('./infrastructure/repositories/PrismaPedidoRepository');
 
 const PercentageThresholdDiscountStrategy = require('./domain/strategies/PercentageThresholdDiscountStrategy');
 const PedidoStatusNotifier = require('./domain/observers/PedidoStatusNotifier');
@@ -27,8 +27,8 @@ const PedidoController = require('./interfaces/controllers/PedidoController');
 
 function buildContainer() {
   // Repositórios (infraestrutura)
-  const produtoRepository = new InMemoryProdutoRepository();
-  const pedidoRepository = new InMemoryPedidoRepository();
+   const produtoRepository = new PrismaProdutoRepository();
+  const pedidoRepository = new PrismaPedidoRepository();
 
   // Strategy de desconto: 10% para pedidos a partir de R$ 50
   const discountStrategy = new PercentageThresholdDiscountStrategy(50, 0.1);
