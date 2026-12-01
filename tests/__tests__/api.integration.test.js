@@ -1,14 +1,27 @@
 const request = require('supertest');
 const createApp = require('../../src/app');
-const Database = require('../../src/infrastructure/database/Database');
+const PrismaDatabase = require('../../src/infrastructure/database/PrismaDatabase');
 
-describe('API - fluxo de integração', () => {
+describe('API - fluxo de integração (SQLite)', () => {
+  const prisma = PrismaDatabase.getInstance();
   let app;
 
-  beforeEach(() => {
-    Database.resetar(); // zera o "banco" entre os testes
+  beforeEach(async () => {
+    // Limpa as tabelas antes de cada teste (itens primeiro, por causa da relação)
+    await prisma.itemPedido.deleteMany();
+    await prisma.pedido.deleteMany();
+    await prisma.produto.deleteMany();
     app = createApp();
   });
+
+  afterAll(async () => {
+    await PrismaDatabase.desconectar();
+  });
+
+  async function criarProduto(dados) {
+    const resposta = await request(app).post('/produtos').send(dados);
+    return resposta.body;
+  }
 
   it('cria produto, cria pedido e avança o status', async () => {
     const respostaProduto = await request(app).post('/produtos').send({
@@ -18,11 +31,10 @@ describe('API - fluxo de integração', () => {
       tempoPreparoMinutos: 12,
     });
     expect(respostaProduto.status).toBe(201);
-    const produtoId = respostaProduto.body.id;
 
     const respostaPedido = await request(app)
       .post('/pedidos')
-      .send({ clienteNome: 'Carlos', itens: [{ produtoId, quantidade: 3 }] });
+      .send({ clienteNome: 'Carlos', itens: [{ produtoId: respostaProduto.body.id, quantidade: 3 }] });
     expect(respostaPedido.status).toBe(201);
     expect(respostaPedido.body.valorTotal).toBe(75);
     expect(respostaPedido.body.desconto).toBe(7.5); // 75 >= 50, então 10%
@@ -34,16 +46,25 @@ describe('API - fluxo de integração', () => {
     expect(respostaStatus.body.status).toBe('EM_PREPARO');
   });
 
-  it('retorna 400 ao tentar pular etapa de status', async () => {
-    const produto = await request(app).post('/produtos').send({
-      nome: 'Suco',
-      categoria: 'BEBIDA',
-      preco: 8,
-      tempoPreparoMinutos: 3,
-    });
+  it('mantém o status salvo no banco ao buscar o pedido de novo', async () => {
+    const produto = await criarProduto({ nome: 'Suco', categoria: 'BEBIDA', preco: 8, tempoPreparoMinutos: 3 });
     const pedido = await request(app)
       .post('/pedidos')
-      .send({ clienteNome: 'Ana', itens: [{ produtoId: produto.body.id, quantidade: 1 }] });
+      .send({ clienteNome: 'Ana', itens: [{ produtoId: produto.id, quantidade: 1 }] });
+
+    await request(app).patch(`/pedidos/${pedido.body.id}/status`).send({ status: 'EM_PREPARO' });
+
+    const buscado = await request(app).get(`/pedidos/${pedido.body.id}`);
+    expect(buscado.status).toBe(200);
+    expect(buscado.body.status).toBe('EM_PREPARO');
+    expect(buscado.body.itens).toHaveLength(1);
+  });
+
+  it('retorna 400 ao tentar pular etapa de status', async () => {
+    const produto = await criarProduto({ nome: 'Suco', categoria: 'BEBIDA', preco: 8, tempoPreparoMinutos: 3 });
+    const pedido = await request(app)
+      .post('/pedidos')
+      .send({ clienteNome: 'Ana', itens: [{ produtoId: produto.id, quantidade: 1 }] });
 
     const resposta = await request(app)
       .patch(`/pedidos/${pedido.body.id}/status`)
