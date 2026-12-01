@@ -1,0 +1,41 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "sqlite"
+  url      = env("DATABASE_URL")
+}
+
+model Produto {
+  id                  Int     @id @default(autoincrement())
+  nome                String
+  categoria           String
+  preco               Float
+  tempoPreparoMinutos Int
+  ativo               Boolean @default(true)
+}
+
+model Pedido {
+  id                   Int          @id @default(autoincrement())
+  clienteNome          String
+  status               String       @default("RECEBIDO")
+  valorTotal           Float
+  desconto             Float
+  valorFinal           Float
+  tempoPreparoEstimado Int
+  criadoEm             DateTime     @default(now())
+  itens                ItemPedido[]
+}
+
+model ItemPedido {
+  id                  Int    @id @default(autoincrement())
+  pedidoId            Int
+  produtoId           Int
+  nomeProduto         String
+  precoUnitario       Float
+  quantidade          Int
+  tempoPreparoMinutos Int
+  subtotal            Float
+  pedido              Pedido @relation(fields: [pedidoId], references: [id], onDelete: Cascade)
+}
