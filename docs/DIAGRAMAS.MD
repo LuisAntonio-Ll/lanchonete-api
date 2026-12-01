@@ -34,6 +34,7 @@ classDiagram
         +Number valorFinal
         +Number tempoPreparoEstimado
         +avancarStatus(novoStatus)
+        +reconstruir(dados)$
     }
 
     class DiscountStrategy {
@@ -80,13 +81,17 @@ classDiagram
         +listarTodos()
         +atualizar(pedido)
     }
-    class InMemoryProdutoRepository
-    class InMemoryPedidoRepository
-    class Database {
-        -Database instance$
+
+    class PrismaProdutoRepository {
+        -PrismaClient prisma
+    }
+    class PrismaPedidoRepository {
+        -PrismaClient prisma
+    }
+    class PrismaDatabase {
+        -PrismaClient instance$
         +getInstance()$
-        +proximoIdProduto()
-        +proximoIdPedido()
+        +desconectar()$
     }
 
     Pedido "1" *-- "1..*" ItemPedido : contém
@@ -98,10 +103,12 @@ classDiagram
     ItemPedidoFactory ..> ItemPedido : cria
     PedidoObserver <|.. ConsoleLogObserver
     PedidoStatusNotifier o-- PedidoObserver : notifica
-    IProdutoRepository <|.. InMemoryProdutoRepository
-    IPedidoRepository <|.. InMemoryPedidoRepository
-    InMemoryProdutoRepository ..> Database : usa
-    InMemoryPedidoRepository ..> Database : usa
+    IProdutoRepository <|.. PrismaProdutoRepository
+    IPedidoRepository <|.. PrismaPedidoRepository
+    PrismaProdutoRepository ..> PrismaDatabase : usa
+    PrismaPedidoRepository ..> PrismaDatabase : usa
+    PrismaProdutoRepository ..> Produto : devolve
+    PrismaPedidoRepository ..> Pedido : reconstitui
 ```
 
 ## 2. Diagrama de Arquitetura (camadas / pacotes)
@@ -127,9 +134,11 @@ flowchart TB
     end
 
     subgraph infrastructure ["infrastructure (detalhes técnicos)"]
-        RepoImpl["repositories<br/>InMemory...Repository"]
-        Db["database<br/>Database (Singleton)"]
+        RepoImpl["repositories<br/>PrismaProdutoRepository, PrismaPedidoRepository"]
+        Db["database<br/>PrismaDatabase (Singleton)"]
     end
+
+    Sqlite[("SQLite<br/>prisma/dev.db")]
 
     Container["container.js<br/>(Composition Root: injeção de dependência)"]
 
@@ -145,6 +154,7 @@ flowchart TB
     Container -. monta e injeta .-> Controllers
     Container -. monta e injeta .-> UseCases
     Container -. monta e injeta .-> RepoImpl
+    Db --> Sqlite
 ```
 
 **Regra de dependência:** as setas apontam sempre para dentro. O `domain` não conhece `application`, `interfaces` nem `infrastructure`. A infraestrutura só aparece ligada ao domínio pela seta pontilhada "implementa".
