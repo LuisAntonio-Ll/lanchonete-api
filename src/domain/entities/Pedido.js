@@ -21,6 +21,12 @@ class Pedido{
         this.tempoPreparoEstimado = this._calcularTempoPreparo();
     }
 
+    static reconstruir(dados) {
+    const pedido = Object.create(Pedido.prototype);
+    Object.assign(pedido, dados);
+    return pedido;
+    }
+
     _calcularValorTotal(){
         return Number(this.itens.reduce((soma, item) => soma + item.subtotal, 0).toFixed(2));
     }
