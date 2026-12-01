@@ -9,7 +9,10 @@ const criarProdutoSchema = z.object({
     }),
   }),
   preco: z.number().positive('Preço deve ser um número positivo'),
-  tempoPreparoMinutos: z.number().min(0, 'Tempo de preparo não pode ser negativo'),
+    tempoPreparoMinutos: z
+    .number()
+    .int('Tempo de preparo deve ser um número inteiro de minutos')
+    .min(0, 'Tempo de preparo não pode ser negativo'),
   ativo: z.boolean().optional(),
 });
 
