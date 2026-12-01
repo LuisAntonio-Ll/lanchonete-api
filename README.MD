@@ -27,8 +27,8 @@ O sistema gerencia **Produtos** (cardápio) e **Pedidos** (feitos por clientes, 
 | **Strategy** | GoF | `src/domain/strategies/` | O cálculo de desconto pode mudar (ex: desconto fixo, por dia da semana). Com Strategy, trocar a regra é criar uma nova classe, sem alterar a entidade `Pedido` (Open/Closed). |
 | **Factory Method** | GoF | `src/domain/factories/ItemPedidoFactory.js` | Centraliza a criação do `ItemPedido` a partir de um `Produto` (validação de produto ativo e "congelamento" de preço e tempo), evitando duplicar essa lógica. |
 | **Observer** | GoF | `src/domain/observers/` | Permite reagir a mudanças de status (hoje, um log) sem acoplar o `Pedido` a quem escuta. Novos observers (e-mail, WhatsApp) entram sem tocar nas regras existentes. |
-| **Singleton** | GoF | `src/infrastructure/database/Database.js` | Garante uma única instância de armazenamento compartilhada por todos os repositórios. |
-| **Repository** | GRASP | `src/domain/repositories/` (interfaces) e `src/infrastructure/repositories/` (implementações) | Isola o acesso a dados. Trocar o armazenamento em memória por SQLite/PostgreSQL exige só uma nova implementação das interfaces. |
+| **Singleton** | GoF | `src/infrastructure/database/PrismaDatabase.js` | Garante uma única conexão (PrismaClient) com o banco em toda a aplicação, evitando abrir várias conexões. |
+| **Repository** | GRASP | `src/domain/repositories/` (interfaces) e `src/infrastructure/repositories/` (implementações com Prisma) | Isola o acesso a dados. O projeto começou com armazenamento em memória e migrou para SQLite trocando apenas os repositórios e 4 linhas do `container.js`, sem alterar entidades, use cases ou controllers. |
 | **Controller** | GRASP | `src/interfaces/controllers/` | Controllers apenas recebem a requisição HTTP e delegam a um caso de uso, sem regra de negócio. |
 | **Information Expert** | GRASP | `src/domain/entities/Pedido.js` | O `Pedido` calcula seu próprio total, tempo de preparo e transições de status, porque é quem tem os dados necessários. |
 
@@ -38,7 +38,7 @@ O sistema gerencia **Produtos** (cardápio) e **Pedidos** (feitos por clientes, 
 - **O (Open/Closed):** novas regras de desconto e novos observers são adicionados criando classes, sem modificar as existentes.
 - **L (Liskov):** `NoDiscountStrategy` e `PercentageThresholdDiscountStrategy` são intercambiáveis onde se espera um `DiscountStrategy`.
 - **I (Interface Segregation):** interfaces de repositório separadas por entidade (`IProdutoRepository`, `IPedidoRepository`).
-- **D (Dependency Inversion):** use cases dependem das interfaces de repositório e da strategy, injetadas pelo construtor em `src/container.js` (Composition Root).
+- **D (Dependency Inversion):** use cases dependem das interfaces de repositório e da strategy, injetadas pelo construtor em `src/container.js` (Composition Root). Na prática: a troca do armazenamento em memória pelo SQLite exigiu mudar apenas a camada de infraestrutura.
 
 ## Arquitetura
 
@@ -60,8 +60,8 @@ lanchonete-api/
 │   ├── application/
 │   │   └── useCases/            # Casos de uso (produto/ e pedido/)
 │   ├── infrastructure/
-│   │   ├── database/            # Singleton de armazenamento em memória
-│   │   └── repositories/        # Implementações dos repositórios
+│   │   ├── database/            # PrismaDatabase (Singleton da conexão)
+│   │   └── repositories/        # Repositórios com Prisma
 │   ├── interfaces/
 │   │   ├── controllers/         # Recebem HTTP e chamam use cases
 │   │   ├── routes/              # Definição das rotas
@@ -71,9 +71,13 @@ lanchonete-api/
 │   ├── container.js             # Injeção de dependência (Composition Root)
 │   ├── app.js                   # Configuração do Express
 │   └── server.js                # Inicialização do servidor
+├── prisma/
+│   ├── schema.prisma            # Modelo das tabelas
+│   └── migrations/              # Histórico do banco
 ├── tests/__tests__/             # Testes unitários e de integração
 ├── docs/                        # Diagramas UML
 ├── swagger.json                 # Documentação OpenAPI
+├── .env.example                 # Modelo das variáveis de ambiente
 ├── jest.config.js
 ├── eslint.config.js
 ├── .prettierrc
@@ -82,18 +86,20 @@ lanchonete-api/
 
 ## Como rodar
 
-Pré-requisito: Node.js 18 ou superior.
+Pré-requisito: Node.js 20 ou superior.
 
 ```bash
 git clone <<link do repositório>>
 cd lanchonete-api
 npm install
+cp .env.example .env        # no Windows (PowerShell): copy .env.example .env
+npx prisma migrate dev      # cria o banco SQLite em prisma/dev.db
 npm start
 ```
 
-A API sobe em `http://localhost:3000`. Para desenvolvimento com reinício automático: `npm run dev`.
+A API sobe em `http://localhost:3000`. Os dados ficam salvos no SQLite (`prisma/dev.db`).
 
-> Os dados ficam em memória, então são reiniciados sempre que o servidor reinicia.
+Para ver as tabelas pelo navegador: `npm run db:studio`.
 
 ## Documentação Swagger
 
@@ -120,9 +126,9 @@ npm test                 # roda todos os testes
 npm run test:coverage    # roda com relatório de cobertura
 ```
 
-Resultado atual: **30 testes passando** e cobertura de linhas de aproximadamente **85%** (mínimo exigido: 40%).
+Resultado atual: **34 testes passando** e cobertura de linhas de aproximadamente **85%** (mínimo exigido: 40%).
 
-Os testes de use cases usam **mocks** (`jest.fn()`) dos repositórios para isolar a regra de negócio.
+Os testes de integração usam um banco SQLite separado (`prisma/test.db`), recriado a cada execução, para não interferir nos dados de desenvolvimento.
 
 ### Funcionalidade desenvolvida com TDD
 
