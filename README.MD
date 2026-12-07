@@ -44,7 +44,7 @@ O sistema gerencia **Produtos** (cardápio) e **Pedidos** (feitos por clientes, 
 
 Clean Architecture em camadas. As dependências apontam sempre para dentro: o `domain` não conhece nenhuma outra camada.
 
-- Diagrama de classes e diagrama de arquitetura: [`docs/DIAGRAMAS.md`](docs/DIAGRAMAS.md)
+- Diagrama de classes e diagrama de arquitetura: [`docs/DIAGRAMAS.MD`](docs/DIAGRAMAS.MD)
 
 ## Estrutura de pastas
 
@@ -89,7 +89,7 @@ lanchonete-api/
 Pré-requisito: Node.js 20 ou superior.
 
 ```bash
-git clone <<link do repositório>>
+git clone https://github.com/LuisAntonio-Ll/lanchonete-api.git
 cd lanchonete-api
 npm install
 cp .env.example .env        # no Windows (PowerShell): copy .env.example .env
@@ -132,7 +132,6 @@ Os testes de integração usam um banco SQLite separado (`prisma/test.db`), recr
 
 ### Funcionalidade desenvolvida com TDD
 
-<<ESCREVAM AQUI SOMENTE DEPOIS DE FAZER A PARTE E DA ETAPA 10>>
 **Filtro de pedidos por status** (`GET /pedidos?status=...`), desenvolvido no ciclo vermelho → verde → refatoração. O histórico de commits da branch `feature/tdd-filtro-status` mostra cada fase:
 1. `test:` testes escritos antes da implementação (falhando)
 2. `feat:` implementação mínima para passar
