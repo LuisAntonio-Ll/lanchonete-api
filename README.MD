@@ -4,8 +4,8 @@ API RESTful para gerenciar o catálogo de produtos e os pedidos de uma lanchonet
 
 ## Integrantes
 
-- LUIS ANTÔNIO PEREIRA RABELO
-- JOÃO PEDRO PEREIRA RABELO
+- LUIS ANTÔNIO PEREIRA RABELO 2023010268
+- JOÃO PEDRO PEREIRA RABELO 2023010267
 
 ## Tema e regras de negócio
 
